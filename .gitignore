@@ -1,0 +1,12 @@
+build/
+.conan2/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+.env
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+ansible/inventory.ini

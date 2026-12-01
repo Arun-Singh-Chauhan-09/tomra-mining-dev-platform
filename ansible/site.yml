@@ -1,0 +1,10 @@
+# Turns a fresh Ubuntu 24.04 VM (from terraform/proxmox) into the dev platform host.
+#   ansible-playbook -i inventory.ini site.yml
+- name: Dev platform host
+  hosts: devplatform
+  become: true
+  roles:
+    - common      # updates, firewall, SSH hardening, textfile dir for metrics
+    - docker      # Docker engine + compose plugin
+    - platform    # copies platform/, starts the stack, runner cleanup cron
+    - backup      # nightly backup cron

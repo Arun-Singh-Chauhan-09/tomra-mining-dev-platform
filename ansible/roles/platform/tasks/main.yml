@@ -1,0 +1,35 @@
+- name: Copy platform and exporter folders
+  ansible.posix.synchronize:
+    src: "{{ playbook_dir }}/../{{ item }}"
+    dest: "{{ platform_dir }}/"
+    rsync_opts: ["--exclude=.env"]
+  loop: [platform, exporter, backup]
+
+- name: Check that .env exists (created by hand from .env.example, holds secrets)
+  ansible.builtin.stat:
+    path: "{{ platform_dir }}/platform/.env"
+  register: env_file
+
+- name: Stop if .env is missing
+  ansible.builtin.fail:
+    msg: "Create {{ platform_dir }}/platform/.env from .env.example first"
+  when: not env_file.stat.exists
+
+- name: Start the stack
+  ansible.builtin.command:
+    cmd: docker compose up -d --build
+    chdir: "{{ platform_dir }}/platform"
+  register: compose_up
+  changed_when: "'Started' in compose_up.stderr or 'Created' in compose_up.stderr"
+
+- name: Install runner cleanup script
+  ansible.builtin.copy:
+    src: runner-cleanup.sh
+    dest: /usr/local/bin/runner-cleanup.sh
+    mode: "0755"
+
+- name: Run runner cleanup every hour
+  ansible.builtin.cron:
+    name: runner-cleanup
+    minute: "15"
+    job: "/usr/local/bin/runner-cleanup.sh >> /var/log/runner-cleanup.log 2>&1"

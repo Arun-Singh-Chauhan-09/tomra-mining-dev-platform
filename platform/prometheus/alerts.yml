@@ -1,0 +1,49 @@
+groups:
+  - name: dev-platform
+    rules:
+      - alert: ArtifactoryDown
+        expr: probe_success{instance=~".*artifactory.*"} == 0
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: Artifactory is not answering
+          runbook: drills/01-artifactory-down.md
+
+      - alert: GitLabDown
+        expr: probe_success{instance=~".*gitlab.*"} == 0
+        for: 2m
+        labels: {severity: page}
+        annotations:
+          summary: GitLab readiness check failing
+
+      - alert: RunnerDiskAlmostFull
+        expr: |
+          node_filesystem_avail_bytes{mountpoint="/",fstype!~"tmpfs|overlay"}
+            / node_filesystem_size_bytes{mountpoint="/",fstype!~"tmpfs|overlay"} < 0.15
+        for: 5m
+        labels: {severity: ticket}
+        annotations:
+          summary: Less than 15% disk left on the build host
+          runbook: drills/02-runner-disk-full.md
+
+      - alert: PipelineFailureRateHigh
+        expr: gitlab_pipelines_failure_ratio > 0.3 and gitlab_pipelines_recent_total >= 5
+        for: 15m
+        labels: {severity: ticket}
+        annotations:
+          summary: "More than 30% of recent pipelines failed in project {{ $labels.project }}"
+
+      - alert: BackupStale
+        expr: time() - devplatform_backup_last_success_timestamp_seconds > 26 * 3600
+        for: 10m
+        labels: {severity: ticket}
+        annotations:
+          summary: No successful GitLab/Artifactory backup in the last 26 hours
+          runbook: drills/03-restore-gitlab.md
+
+      - alert: BackupNeverRan
+        expr: absent(devplatform_backup_last_success_timestamp_seconds)
+        for: 30h
+        labels: {severity: ticket}
+        annotations:
+          summary: Backup metric missing, backup job may not be installed

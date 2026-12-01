@@ -1,0 +1,15 @@
+- name: Backup directory
+  ansible.builtin.file:
+    path: "{{ backup_dir | default('/srv/backups') }}"
+    state: directory
+    mode: "0700"
+
+- name: Nightly backup at 02:00
+  ansible.builtin.cron:
+    name: devplatform-backup
+    minute: "0"
+    hour: "2"
+    job: >-
+      COMPOSE_DIR={{ platform_dir }}/platform
+      BACKUP_DIR={{ backup_dir | default('/srv/backups') }}
+      {{ platform_dir }}/backup/backup.sh >> /var/log/devplatform-backup.log 2>&1

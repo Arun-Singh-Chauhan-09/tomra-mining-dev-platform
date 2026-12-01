@@ -1,0 +1,71 @@
+# Public CI on GitHub so anyone can see the code builds and tests pass.
+# The real platform pipeline is .gitlab-ci.yml on the self-hosted GitLab.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpp:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S classifier -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  exporter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r exporter/requirements.txt pytest ruff
+      - run: ruff check exporter/
+      - run: pytest -q exporter/
+
+  infra-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: shellcheck backup/*.sh platform/*.sh ansible/roles/*/files/*.sh
+      - uses: hashicorp/setup-terraform@v3
+      - name: terraform fmt + validate
+        working-directory: terraform/proxmox
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false
+          terraform validate
+      - name: ansible syntax check
+        run: |
+          pip install ansible-core
+          ansible-playbook -i ansible/inventory.example.ini ansible/site.yml --syntax-check
+      - name: docker compose config
+        working-directory: platform
+        run: cp .env.example .env && docker compose config --quiet
+
+  powershell-lint:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          $r = Invoke-ScriptAnalyzer -Path windows -Recurse -Severity Error,Warning
+          $r | Format-Table
+          if ($r) { exit 1 }
