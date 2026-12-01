@@ -1,0 +1,5 @@
+# Install before running the playbook:
+#   ansible-galaxy collection install -r ansible/requirements.yml
+collections:
+  - name: community.general
+  - name: ansible.posix

@@ -53,6 +53,7 @@ jobs:
       - name: ansible syntax check
         run: |
           pip install ansible-core
+          ansible-galaxy collection install -r ansible/requirements.yml
           ansible-playbook -i ansible/inventory.example.ini ansible/site.yml --syntax-check
       - name: docker compose config
         working-directory: platform
