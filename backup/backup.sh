@@ -42,7 +42,9 @@ docker compose start artifactory
 trap - EXIT
 
 log "Checksums"
-(cd "$DEST" && find . -type f ! -name SHA256SUMS -exec sha256sum {} + > SHA256SUMS)
+SUMS_TMP="$(mktemp)"
+(cd "$DEST" && find . -type f -exec sha256sum {} +) > "$SUMS_TMP"
+mv "$SUMS_TMP" "$DEST/SHA256SUMS"
 
 if [[ -n "${BACKUP_REMOTE:-}" ]]; then
   log "Copying off-host to $BACKUP_REMOTE"
