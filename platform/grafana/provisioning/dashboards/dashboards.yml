@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: dev-platform
+    folder: Dev Platform
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

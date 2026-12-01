@@ -1,0 +1,4 @@
+proxmox_endpoint = "https://pve01.example.local:8006/"
+proxmox_node     = "pve01"
+# proxmox_api_token comes from the environment:
+#   export TF_VAR_proxmox_api_token='terraform@pve!tf=xxxxxxxx'

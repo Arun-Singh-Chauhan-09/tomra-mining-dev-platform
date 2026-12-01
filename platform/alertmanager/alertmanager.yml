@@ -1,0 +1,14 @@
+# Pages and tickets both go to one team channel here. In a real team, "page"
+# would go to the on-call phone and "ticket" to the issue tracker.
+route:
+  receiver: team
+  group_by: [alertname]
+  group_wait: 30s
+  repeat_interval: 4h
+
+receivers:
+  - name: team
+    webhook_configs:
+      # Replace with a Teams/Slack/Mattermost incoming webhook
+      - url: http://localhost:5001/alerts
+        send_resolved: true
