@@ -90,6 +90,7 @@ ctest --test-dir build -C Release --output-on-failure
 # 1. VMs (optional, if you have Proxmox)
 cd terraform/proxmox && terraform init && terraform apply
 # 2. Host setup
+ansible-galaxy collection install -r ansible/requirements.yml
 cp ansible/inventory.example.ini ansible/inventory.ini     # edit the IP
 ansible-playbook -i ansible/inventory.ini ansible/site.yml # first run fails until .env exists
 # 3. On the host: create /opt/devplatform/platform/.env from .env.example, rerun step 2
